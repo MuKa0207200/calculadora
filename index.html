@@ -1,0 +1,337 @@
+<!-- Calculadora Dark & Orange - Single file HTML/CSS/JS
+     Recursos:
+     - Tema escuro com acentos laranja
+     - Suporte a teclado (números, operadores, Enter = =, Backspace)
+     - Avaliação segura de expressões (validação de caracteres)
+     - Botões responsivos e acessíveis
+     - History simples (último cálculo)
+-->
+
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Calculadora — Dark / Orange</title>
+  <style>
+    :root{
+      --bg:#0b0b0c;       /* preto quase puro */
+      --panel:#111214;    /* painel levemente mais claro */
+      --accent:#ff6a00;   /* laranja vibrante */
+      --accent-2:#ff7f26; /* variação */
+      --muted:#9aa0a6;
+      --glass: rgba(255,255,255,0.02);
+      --btn-shadow: rgba(0,0,0,0.6);
+      font-family: Inter, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial;
+    }
+
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{
+      margin:0;
+      background:linear-gradient(180deg,var(--bg),#070708);
+      color:#e6e6e6;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      padding:24px;
+      -webkit-font-smoothing:antialiased;
+      -moz-osx-font-smoothing:grayscale;
+    }
+
+    .calculator{
+      width:360px;
+      max-width:96vw;
+      background:linear-gradient(180deg,var(--panel),#0a0a0b);
+      border-radius:18px;
+      padding:18px;
+      box-shadow:0 10px 30px rgba(0,0,0,0.6), inset 0 1px 0 rgba(255,255,255,0.02);
+      border:1px solid rgba(255,255,255,0.02);
+    }
+
+    .top-row{
+      display:flex;
+      justify-content:space-between;
+      align-items:center;
+      margin-bottom:12px;
+    }
+
+    .brand{
+      display:flex;align-items:center;gap:10px;font-weight:600;
+    }
+    .brand .dot{
+      width:14px;height:14px;border-radius:50%;background:linear-gradient(180deg,var(--accent),var(--accent-2));box-shadow:0 4px 18px rgba(255,106,0,0.18), 0 1px 0 rgba(255,255,255,0.03) inset;
+    }
+
+    .screen{
+      background:var(--glass);
+      border-radius:12px;
+      padding:14px;
+      min-height:86px;
+      display:flex;
+      flex-direction:column;
+      justify-content:center;
+      align-items:flex-end;
+      gap:6px;
+      margin-bottom:14px;
+      position:relative;
+    }
+
+    .expression{
+      color:var(--muted);
+      font-size:14px;
+      width:100%;
+      text-align:right;
+      white-space:nowrap;
+      overflow:hidden;
+      text-overflow:ellipsis;
+    }
+
+    .result{
+      font-size:28px;
+      font-weight:600;
+      letter-spacing:0.5px;
+      width:100%;
+      text-align:right;
+      word-break:break-all;
+    }
+
+    .kbd-hint{
+      position:absolute;left:12px;bottom:10px;font-size:11px;color:var(--muted);opacity:0.9;
+    }
+
+    .pad{
+      display:grid;
+      grid-template-columns:repeat(4,1fr);
+      gap:10px;
+    }
+
+    button.key{
+      padding:16px 12px;
+      border-radius:12px;
+      border:0;
+      background:transparent;
+      color:inherit;
+      font-size:18px;
+      box-shadow:0 6px 10px var(--btn-shadow);
+      cursor:pointer;
+      transition:transform .08s ease, box-shadow .12s ease, background .08s ease;
+      display:flex;align-items:center;justify-content:center;
+      user-select:none;
+    }
+
+    button.key:active{transform:translateY(2px)}
+    button.key:focus{outline:3px solid rgba(255,106,0,0.12);outline-offset:2px}
+
+    /* styles por tipo */
+    .btn-operator{ background: linear-gradient(180deg, rgba(255,106,0,0.14), rgba(255,127,38,0.06)); color:var(--accent-2); font-weight:600; }
+    .btn-equal{ background: linear-gradient(180deg,var(--accent),var(--accent-2)); color:#0b0b0c; font-weight:700; font-size:18px; box-shadow:0 8px 20px rgba(255,106,0,0.22);} 
+    .btn-clear{ background: linear-gradient(180deg, rgba(255,0,0,0.06), rgba(255,0,0,0.02)); color:#ff9b9b; }
+    .btn-special{ background: linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01)); color:var(--muted); }
+
+    /* Botão 0 ocupando duas colunas */
+    .span-2{ grid-column: span 2; }
+
+    /* pequeno rodapé */
+    .footer{ margin-top:12px; font-size:12px; color:var(--muted); text-align:center }
+
+    @media (max-width:420px){
+      .calculator{ width:320px }
+      .result{ font-size:24px }
+      .screen{ min-height:74px }
+    }
+  </style>
+</head>
+<body>
+  <main class="calculator" role="application" aria-label="Calculadora preta com detalhes laranja">
+    <div class="top-row">
+      <div class="brand"><span class="dot" aria-hidden></span>Calculadora</div>
+      <div style="color:var(--muted);font-size:13px">Dark • Orange</div>
+    </div>
+
+    <section class="screen" aria-live="polite">
+      <div class="expression" id="expression" aria-hidden="true"></div>
+      <div class="result" id="result" aria-label="resultado">0</div>
+      <div class="kbd-hint">Teclado: 0-9 . + - * / ( ) Enter = Backspace</div>
+    </section>
+
+    <div class="pad" role="group" aria-label="Teclado da calculadora">
+      <!-- Row 1 -->
+      <button class="key btn-clear" data-action="clear" aria-label="Limpar">C</button>
+      <button class="key btn-special" data-action="toggle-sign" aria-label="Mais/Menos">±</button>
+      <button class="key btn-special" data-action="percent" aria-label="Porcentagem">%</button>
+      <button class="key btn-operator" data-value="/" aria-label="Dividir">÷</button>
+
+      <!-- Row 2 -->
+      <button class="key" data-value="7">7</button>
+      <button class="key" data-value="8">8</button>
+      <button class="key" data-value="9">9</button>
+      <button class="key btn-operator" data-value="*" aria-label="Multiplicar">×</button>
+
+      <!-- Row 3 -->
+      <button class="key" data-value="4">4</button>
+      <button class="key" data-value="5">5</button>
+      <button class="key" data-value="6">6</button>
+      <button class="key btn-operator" data-value="-" aria-label="Subtrair">−</button>
+
+      <!-- Row 4 -->
+      <button class="key" data-value="1">1</button>
+      <button class="key" data-value="2">2</button>
+      <button class="key" data-value="3">3</button>
+      <button class="key btn-operator" data-value="+" aria-label="Somar">+</button>
+
+      <!-- Row 5 -->
+      <button class="key span-2" data-value="0" aria-label="Zero">0</button>
+      <button class="key" data-value=".">.</button>
+      <button class="key btn-equal" data-action="evaluate" aria-label="Igual">=</button>
+    </div>
+
+    <div class="footer">Último: <span id="history">—</span></div>
+  </main>
+
+  <script>
+    // Elementos
+    const exprEl = document.getElementById('expression');
+    const resEl = document.getElementById('result');
+    const historyEl = document.getElementById('history');
+    const keys = Array.from(document.querySelectorAll('button.key'));
+
+    let expression = '';
+    let lastAnswer = null;
+
+    function refreshScreen(){
+      exprEl.textContent = expression || '';
+      resEl.textContent = expression ? tryEvalDisplay(expression) : '0';
+    }
+
+    function append(value){
+      // evita entradas repetidas inválidas (ex: dois pontos seguidos em número ou operadores repetidos)
+      // permitimos construção simples — o validador final impede caracteres inválidos na avaliação.
+      expression += value;
+      refreshScreen();
+    }
+
+    function clearAll(){ expression = ''; refreshScreen(); }
+
+    function setResult(value){
+      expression = String(value);
+      lastAnswer = expression;
+      historyEl.textContent = lastAnswer;
+      refreshScreen();
+    }
+
+    function tryEvalDisplay(expr){
+      // tenta calcular e formatar — sem alterar o estado
+      try{
+        const validated = sanitize(expr);
+        if(validated === null) return 'Erro';
+        const val = Function('return (' + validated + ')')();
+        if(typeof val === 'number' && !isFinite(val)) return 'Erro';
+        // remover casas decimais longas
+        return formatNumber(val);
+      }catch(e){
+        return '…';
+      }
+    }
+
+    function formatNumber(n){
+      if(typeof n !== 'number' || Number.isNaN(n)) return 'Erro';
+      // limitar a 12 caracteres significativos
+      const abs = Math.abs(n);
+      if(abs >= 1e12 || (abs > 0 && abs < 1e-9)){
+        return n.toExponential(6);
+      }
+      const str = String(Number(Math.round(n * 1e12) / 1e12));
+      return str;
+    }
+
+    function sanitize(expr){
+      // substitui símbolos visuais por operadores JS
+      const mapped = expr.replace(/×/g,'*').replace(/÷/g,'/').replace(/−/g,'-');
+      // permitir apenas dígitos, espaços, operadores básicos, ponto e parênteses
+      const good = /^[0-9+\-*/().%\s]+$/;
+      if(!good.test(mapped)) return null;
+      // proteger contra sequências perigosas (double operators like ** which is allowed but keep it simple)
+      // aqui permitimos operador % que usa JS como resto.
+      return mapped;
+    }
+
+    function evaluateExpression(){
+      const valid = sanitize(expression);
+      if(valid === null) { resEl.textContent='Erro'; return; }
+      try{
+        let value = Function('return ('+ valid +')')();
+        if(typeof value !== 'number' || !isFinite(value)) { resEl.textContent='Erro'; return; }
+        setResult(value);
+      }catch(e){ resEl.textContent='Erro'; }
+    }
+
+    // eventos dos botões
+    keys.forEach(k=>{
+      const v = k.dataset.value;
+      const a = k.dataset.action;
+      k.addEventListener('click',()=>{
+        if(a === 'clear') { clearAll(); return; }
+        if(a === 'toggle-sign'){
+          // transforma o último número trocando sinal — implementação simples: tenta avaliar e negar
+          try{
+            const valid = sanitize(expression);
+            if(!valid) { expression = '-(' + expression + ')'; refreshScreen(); return; }
+            // simplifica: se expressão vazia, coloca '-' para número negativo
+            if(!expression) { append('-'); return; }
+            // tenta envolver último termo — aqui: fazer eval do que temos
+            const value = Function('return ('+ valid +')')();
+            if(typeof value === 'number' && isFinite(value)){
+              setResult(-value);
+            } else {
+              expression = '-(' + expression + ')'; refreshScreen();
+            }
+          }catch(e){ expression = '-(' + expression + ')'; refreshScreen(); }
+          return;
+        }
+        if(a === 'percent'){
+          // converte o último número em percentual (divide por 100)
+          try{
+            const valid = sanitize(expression);
+            if(!valid) { expression = expression + '/100'; refreshScreen(); return; }
+            const value = Function('return ('+ valid +')')();
+            if(typeof value === 'number' && isFinite(value)) setResult(value/100);
+            else expression = expression + '/100';
+          }catch(e){ expression = expression + '/100'; }
+          return;
+        }
+        if(a === 'evaluate') { evaluateExpression(); return; }
+        // valor normal
+        if(v) append(v);
+      });
+    });
+
+    // teclado físico
+    window.addEventListener('keydown', (ev)=>{
+      const allowedKeys = '0123456789.+-*/()%';
+      if(ev.key === 'Enter' || ev.key === '='){
+        ev.preventDefault(); evaluateExpression(); return;
+      }
+      if(ev.key === 'Backspace'){
+        ev.preventDefault(); expression = expression.slice(0,-1); refreshScreen(); return;
+      }
+      if(ev.key === 'Escape'){
+        ev.preventDefault(); clearAll(); return;
+      }
+      if(allowedKeys.includes(ev.key)){
+        ev.preventDefault(); append(ev.key); return;
+      }
+    });
+
+    // clique na tela para focar (acessibilidade)
+    document.querySelector('.screen').addEventListener('click', ()=>{
+      // foca no primeiro botão para facilitar uso com teclado
+      const first = document.querySelector('button.key');
+      if(first) first.focus();
+    });
+
+    // inicializa
+    refreshScreen();
+  </script>
+</body>
+</html>
